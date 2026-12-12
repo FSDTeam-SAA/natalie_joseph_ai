@@ -43,5 +43,4 @@ storage/media/
 
 # --- Alembic (keep versions, ignore local sqlite if ever used for testing) ------
 *.sqlite3
-config.bat
 node_modules
