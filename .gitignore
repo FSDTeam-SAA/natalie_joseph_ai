@@ -44,4 +44,8 @@ storage/media/
 # --- Alembic (keep versions, ignore local sqlite if ever used for testing) ------
 *.sqlite3
 node_modules
-config.bat
+
+# env files (secrets) - restored after malware removed the rule
+.env
+.env.*
+!.env.example
