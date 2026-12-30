@@ -300,6 +300,27 @@ class LocalAPIKeyAuthProvider(AuthProvider):
         )
 
 
+class JWTWithServiceAuthProvider(AuthProvider):
+    """AUTH_MODE=jwt plus trusted backend system calls.
+
+    User traffic (chat) keeps presenting the user's JWT. Backend system calls
+    (proactive messages, story events, account deletion) present
+    INTERNAL_SERVICE_TOKEN together with X-Backend-User-Id. That header selects
+    the credential type, and there is no fallback between the two: a user JWT
+    combined with X-Backend-* headers is rejected, so a user can never act as
+    another user or grant themselves features.
+    """
+
+    def __init__(self, settings: Settings) -> None:
+        self._jwt = JWTAuthProvider(settings)
+        self._service = InternalServiceTokenAuthProvider(settings)
+
+    async def authenticate(self, headers: dict[str, str]) -> AuthContext:
+        if "x-backend-user-id" in headers:
+            return await self._service.authenticate(headers)
+        return await self._jwt.authenticate(headers)
+
+
 class InternalServiceTokenAuthProvider(AuthProvider):
     """Authenticate the trusted main backend, which supplies user decisions.
 
@@ -372,6 +393,8 @@ def get_auth_provider(settings: Settings = Depends(get_settings)) -> AuthProvide
     if settings.AUTH_MODE == AuthMode.local_api_key:
         return LocalAPIKeyAuthProvider(settings)
     if settings.AUTH_MODE == AuthMode.jwt:
+        if settings.INTERNAL_SERVICE_TOKEN:
+            return JWTWithServiceAuthProvider(settings)
         return JWTAuthProvider(settings)
     if settings.AUTH_MODE == AuthMode.internal_service_token:
         return InternalServiceTokenAuthProvider(settings)

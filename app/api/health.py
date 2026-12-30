@@ -155,6 +155,8 @@ async def health_ready(
     }[settings.AUTH_MODE.value]
     checks["auth_mode"] = settings.AUTH_MODE.value
     checks["auth_credential_configured"] = "ok" if auth_secret_configured else "missing"
+    # Needed for proactive messages, story events and account deletion.
+    checks["backend_service_token"] = "ok" if settings.INTERNAL_SERVICE_TOKEN else "missing"
     media_enabled = settings.ENABLE_VOICE_GENERATION or settings.ENABLE_IMAGE_GENERATION
     checks["private_media_storage"] = (
         _media_storage_check(settings) if media_enabled else "disabled"
